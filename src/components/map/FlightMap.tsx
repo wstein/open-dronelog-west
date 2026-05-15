@@ -44,7 +44,9 @@ type ColorByMode =
   | 'satelliteCount';
 
 const TERRAIN_SOURCE_ID = 'terrain-dem';
-const OPENFREEMAP_SOURCE_ID = 'openfreemap';
+const TERRAIN_HILLSHADE_LAYER_ID = 'terrain-hillshade';
+const OPENFREEMAP_VECTOR_SOURCE_ID = 'openmaptiles';
+const OPENFREEMAP_STYLE_BUILDINGS_LAYER_ID = 'building-3d';
 const OPENFREEMAP_BUILDINGS_LAYER_ID = 'openfreemap-3d-buildings';
 const TERRAIN_SOURCE = {
   type: 'raster-dem',
@@ -1488,13 +1490,29 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
 
   const enableTerrain = useCallback(() => {
     const map = mapRef.current?.getMap();
-    if (!map) return;
+    if (!map || !map.isStyleLoaded()) return;
 
     try {
       if (!map.getSource(TERRAIN_SOURCE_ID)) {
         map.addSource(TERRAIN_SOURCE_ID, TERRAIN_SOURCE);
       }
-      map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: 1.4 });
+
+      if (!map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)) {
+        const firstSymbolLayerId = map.getStyle().layers?.find((layer) => layer.type === 'symbol')?.id;
+        map.addLayer({
+          id: TERRAIN_HILLSHADE_LAYER_ID,
+          type: 'hillshade',
+          source: TERRAIN_SOURCE_ID,
+          paint: {
+            'hillshade-shadow-color': '#334155',
+            'hillshade-highlight-color': '#ffffff',
+            'hillshade-accent-color': '#64748b',
+            'hillshade-exaggeration': 0.38,
+          },
+        }, firstSymbolLayerId);
+      }
+
+      map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: 1.8 });
     } catch (e) {
       console.warn('[FlightMap] Failed to enable terrain:', e);
     }
@@ -1505,6 +1523,9 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
     if (!map) return;
     try {
       map.setTerrain(null);
+      if (map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)) {
+        map.removeLayer(TERRAIN_HILLSHADE_LAYER_ID);
+      }
     } catch (e) {
       console.warn('[FlightMap] Failed to disable terrain:', e);
     }
@@ -1523,12 +1544,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
 
       if (!is3D || mapType !== 'ofm-3d') return;
 
-      if (!map.getSource(OPENFREEMAP_SOURCE_ID)) {
-        map.addSource(OPENFREEMAP_SOURCE_ID, {
-          type: 'vector',
-          url: 'https://tiles.openfreemap.org/planet',
-        });
-      }
+      if (map.getLayer(OPENFREEMAP_STYLE_BUILDINGS_LAYER_ID)) return;
+      if (!map.getSource(OPENFREEMAP_VECTOR_SOURCE_ID)) return;
 
       const labelLayerId = map.getStyle().layers?.find((layer) => (
         layer.type === 'symbol' && Boolean(layer.layout?.['text-field'])
@@ -1536,7 +1553,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
 
       map.addLayer({
         id: OPENFREEMAP_BUILDINGS_LAYER_ID,
-        source: OPENFREEMAP_SOURCE_ID,
+        source: OPENFREEMAP_VECTOR_SOURCE_ID,
         'source-layer': 'building',
         type: 'fill-extrusion',
         minzoom: 15,
