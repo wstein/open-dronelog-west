@@ -33,6 +33,7 @@ test('OpenFreeMap 3D is exposed as a selectable map style', () => {
 test('3D flight path geometry receives a visual altitude lift only in 3D mode', () => {
   assert.equal(FLIGHT_PATH_ALTITUDE_OFFSET_METERS, 2.5);
   assert.equal(getVisualFlightPathAltitude(42, true), 44.5);
+  assert.equal(getVisualFlightPathAltitude(42, true, 1200), 1244.5);
   assert.equal(getVisualFlightPathAltitude(42, false), 0);
 });
 
@@ -61,5 +62,5 @@ test('Docker CSP allows OpenFreeMap style and tile requests', () => {
 
 test('3D terrain relief uses explicit Terrarium DEM tiles', () => {
   assert.equal(TERRAIN_DEM_TILE_URL, 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png');
-  assert.equal(TERRAIN_EXAGGERATION, 1.8);
+  assert.equal(TERRAIN_EXAGGERATION, 1.0);
 });

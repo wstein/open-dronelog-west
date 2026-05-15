@@ -430,6 +430,24 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
   const mapRef = useRef<MapRef | null>(null);
   const overlayRef = useRef<MapboxOverlay | null>(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const [terrainElevationRevision, setTerrainElevationRevision] = useState(0);
+  const terrainElevationRefreshRef = useRef(0);
+
+  const refreshTerrainElevations = useCallback(() => {
+    const map = mapRef.current?.getMap();
+    if (!map?.getTerrain()) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - terrainElevationRefreshRef.current < 250) return;
+    terrainElevationRefreshRef.current = now;
+    setTerrainElevationRevision((revision) => revision + 1);
+  }, []);
+
+  const getTerrainAdjustedAltitude = useCallback((lng: number, lat: number, altitude: number) => {
+    const terrainElevationOffset = is3D
+      ? mapRef.current?.getMap().queryTerrainElevation([lng, lat]) ?? 0
+      : 0;
+    return getVisualFlightPathAltitude(altitude, is3D, terrainElevationOffset);
+  }, [is3D, terrainElevationRevision]);
 
   // Capture map snapshot when requested (for FlyCard export)
   // Interleaved mode normally renders into the MapLibre canvas. The compositing
@@ -614,8 +632,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
     const lng = pLo[0] + (pHi[0] - pLo[0]) * frac;
     const lat = pLo[1] + (pHi[1] - pLo[1]) * frac;
     const alt = pLo[2] + (pHi[2] - pLo[2]) * frac;
-    return { lng, lat, alt: is3D ? alt : 0 };
-  }, [track, replayProgress, is3D]);
+    return { lng, lat, alt: getTerrainAdjustedAltitude(lng, lat, alt) };
+  }, [track, replayProgress, getTerrainAdjustedAltitude]);
 
   // Sync replay progress to store for chart axis pointer
   useEffect(() => {
@@ -859,7 +877,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
   const deckPathData = useMemo(() => {
     if (smoothedTrack.length < 2) return [];
 
-    const toAlt = (altitude: number) => getVisualFlightPathAltitude(altitude, is3D);
+    const toAlt = (lng: number, lat: number, altitude: number) => getTerrainAdjustedAltitude(lng, lat, altitude);
     const n = smoothedTrack.length;
     const rawN = displayedTrack.length;
 
@@ -873,7 +891,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
       // When flat 2D, the MapLibre native line layer handles rendering.
       if (!is3D) return [];
       const full: [number, number, number][] = smoothedTrack.map(([lng, lat, alt]) => [
-        lng, lat, toAlt(alt),
+        lng, lat, toAlt(lng, lat, alt),
       ]);
       const path = downsample(full, 2000);
       return [{
@@ -1086,8 +1104,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
 
       const [lng1, lat1, alt1] = ptA;
       const [lng2, lat2, alt2] = ptB;
-      const pt1: [number, number, number] = [lng1, lat1, toAlt(alt1)];
-      const pt2: [number, number, number] = [lng2, lat2, toAlt(alt2)];
+      const pt1: [number, number, number] = [lng1, lat1, toAlt(lng1, lat1, alt1)];
+      const pt2: [number, number, number] = [lng2, lat2, toAlt(lng2, lat2, alt2)];
 
       // Check if color is close enough to current batch color
       const similarColor = batchColor &&
@@ -1114,7 +1132,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
     flushBatch();
 
     return segments;
-  }, [is3D, smoothedTrack, displayedTrack, colorBy, homeLat, homeLon, telemetry, durationSecs, showTooltip, simplified]);
+  }, [is3D, smoothedTrack, displayedTrack, colorBy, homeLat, homeLon, telemetry, durationSecs, showTooltip, simplified, getTerrainAdjustedAltitude]);
 
   // ── Simplified 2D: GeoJSON for MapLibre native line layer ──────
   const simplifiedPathGeoJSON = useMemo(() => {
@@ -1234,7 +1252,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
       // Detect photo capture (transition to true)
       if (isPhoto && !wasPhoto) {
         points.push({
-          position: [lng, lat, is3D ? height : 0],
+          position: [lng, lat, getTerrainAdjustedAltitude(lng, lat, height)],
           type: 'photo',
         });
       }
@@ -1242,7 +1260,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
       // Detect video recording start (transition to true)
       if (isVideo && !wasVideo) {
         points.push({
-          position: [lng, lat, is3D ? height : 0],
+          position: [lng, lat, getTerrainAdjustedAltitude(lng, lat, height)],
           type: 'videoStart',
         });
       }
@@ -1250,7 +1268,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
       // Detect video recording stop (transition to false)
       if (!isVideo && wasVideo) {
         points.push({
-          position: [lng, lat, is3D ? height : 0],
+          position: [lng, lat, getTerrainAdjustedAltitude(lng, lat, height)],
           type: 'videoStop',
         });
       }
@@ -1260,7 +1278,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
     }
 
     return points;
-  }, [telemetry, showMedia, is3D]);
+  }, [telemetry, showMedia, getTerrainAdjustedAltitude]);
 
   // Cluster points within 0.5 meters of each other
   // For mixed types at same location, create separate markers for each type
@@ -1779,6 +1797,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
         onIdle={() => {
           if (is3D) {
             enableTerrain();
+            refreshTerrainElevations();
           }
           syncOpenFreeMapBuildings();
         }}
