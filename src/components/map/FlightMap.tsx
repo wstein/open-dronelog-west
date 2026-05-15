@@ -23,7 +23,6 @@ import {
   FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
   TERRAIN_DEM_ATTRIBUTION,
   TERRAIN_DEM_TILE_URL,
-  TERRAIN_EXAGGERATION,
   getAbsoluteTerrainElevation,
   getVisualFlightPathAltitude,
 } from '@/lib/mapRendering';
@@ -1540,17 +1539,12 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
             'hillshade-shadow-color': '#334155',
             'hillshade-highlight-color': '#ffffff',
             'hillshade-accent-color': '#64748b',
-            'hillshade-exaggeration': 0.38,
           },
         }, firstSymbolLayerId);
       }
 
-      const activeTerrain = map.getTerrain();
-      if (
-        activeTerrain?.source !== TERRAIN_SOURCE_ID ||
-        activeTerrain?.exaggeration !== TERRAIN_EXAGGERATION
-      ) {
-        map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION });
+      if (map.getTerrain()?.source !== TERRAIN_SOURCE_ID) {
+        map.setTerrain({ source: TERRAIN_SOURCE_ID });
         map.triggerRepaint();
       }
     } catch (e) {

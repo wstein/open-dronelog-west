@@ -10,12 +10,10 @@ import {
 } from '../src/lib/mapStyles.ts';
 import {
   DECK_GL_INTERLEAVED,
-  FLIGHT_PATH_ALTITUDE_OFFSET_METERS,
   FLIGHT_PATH_COLOR_POLYGON_OFFSET,
   FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
   FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
   TERRAIN_DEM_TILE_URL,
-  TERRAIN_EXAGGERATION,
   getAbsoluteTerrainElevation,
   getVisualFlightPathAltitude,
 } from '../src/lib/mapRendering.ts';
@@ -31,10 +29,9 @@ test('OpenFreeMap 3D is exposed as a selectable map style', () => {
   assert.equal(OPENFREEMAP_3D_STYLE, 'https://tiles.openfreemap.org/styles/liberty');
 });
 
-test('3D flight path geometry receives a visual altitude lift only in 3D mode', () => {
-  assert.equal(FLIGHT_PATH_ALTITUDE_OFFSET_METERS, 2.5);
-  assert.equal(getVisualFlightPathAltitude(42, true), 44.5);
-  assert.equal(getVisualFlightPathAltitude(42, true, 1200), 1244.5);
+test('3D flight path geometry uses logged altitude without rendering offset', () => {
+  assert.equal(getVisualFlightPathAltitude(42, true), 42);
+  assert.equal(getVisualFlightPathAltitude(42, true, 1200), 1242);
   assert.equal(getVisualFlightPathAltitude(42, false), 0);
 });
 
@@ -69,5 +66,4 @@ test('Docker CSP allows OpenFreeMap style and tile requests', () => {
 
 test('3D terrain relief uses explicit Terrarium DEM tiles', () => {
   assert.equal(TERRAIN_DEM_TILE_URL, 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png');
-  assert.equal(TERRAIN_EXAGGERATION, 1.0);
 });
