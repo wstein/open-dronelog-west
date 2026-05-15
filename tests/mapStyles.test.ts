@@ -8,7 +8,14 @@ import {
   getMapStyle,
   type MapType,
 } from '../src/lib/mapStyles.ts';
-import { DECK_GL_INTERLEAVED, FLIGHT_PATH_ALTITUDE_OFFSET_METERS, getVisualFlightPathAltitude } from '../src/lib/mapRendering.ts';
+import {
+  DECK_GL_INTERLEAVED,
+  FLIGHT_PATH_ALTITUDE_OFFSET_METERS,
+  FLIGHT_PATH_COLOR_POLYGON_OFFSET,
+  FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
+  FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
+  getVisualFlightPathAltitude,
+} from '../src/lib/mapRendering.ts';
 
 test('OpenFreeMap 3D is exposed as a selectable map style', () => {
   const option = MAP_TYPE_OPTIONS.find((candidate) => candidate.value === 'ofm-3d');
@@ -27,8 +34,17 @@ test('3D flight path geometry receives a visual altitude lift only in 3D mode', 
   assert.equal(getVisualFlightPathAltitude(42, false), 0);
 });
 
-test('Deck.gl overlay renders above MapLibre for flight path visibility', () => {
-  assert.equal(DECK_GL_INTERLEAVED, false);
+test('Deck.gl interleaving is enabled with layer-specific z-fighting controls', () => {
+  assert.equal(DECK_GL_INTERLEAVED, true);
+  assert.deepEqual(FLIGHT_PATH_COLOR_POLYGON_OFFSET, [0, -100]);
+  assert.deepEqual(FLIGHT_PATH_SHADOW_RENDER_PARAMETERS, {
+    depthCompare: 'less-equal',
+    depthWriteEnabled: false,
+  });
+  assert.deepEqual(FLIGHT_PATH_COLOR_RENDER_PARAMETERS, {
+    depthCompare: 'less-equal',
+    depthWriteEnabled: true,
+  });
 });
 
 test('Docker CSP allows OpenFreeMap style and tile requests', () => {

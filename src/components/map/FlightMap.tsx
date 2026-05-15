@@ -15,7 +15,13 @@ import { Select } from '@/components/ui/Select';
 import type { TelemetryData, FlightMessage } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { type MapType, MAP_TYPE_OPTIONS, getMapStyle } from '@/lib/mapStyles';
-import { DECK_GL_INTERLEAVED, getVisualFlightPathAltitude } from '@/lib/mapRendering';
+import {
+  DECK_GL_INTERLEAVED,
+  FLIGHT_PATH_COLOR_POLYGON_OFFSET,
+  FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
+  FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
+  getVisualFlightPathAltitude,
+} from '@/lib/mapRendering';
 
 interface FlightMapProps {
   track: [number, number, number][]; // [lng, lat, alt][]
@@ -269,13 +275,10 @@ const ARROW_ICON_MAPPING: Record<string, { x: number; y: number; width: number; 
 };
 
 /**
- * Integrates deck.gl layers into MapLibre's own WebGL context via MapboxOverlay.
- * This avoids creating a second WebGL context which fails on mobile devices
- * due to context limits (especially iOS Safari).
- *
- * Uses interleaved: false (default) so deck.gl renders all layers as an overlay
- * on top of the MapLibre scene. This prevents path segments from clipping against
- * terrain and keeps media markers above map elements.
+ * Integrates deck.gl layers into MapLibre's WebGL2 context via MapboxOverlay.
+ * Interleaving lets terrain and building relief depth-test against the flight
+ * path. Per-layer depth parameters below keep the colored telemetry path from
+ * z-fighting with its wider shadow layer.
  */
 function DeckGLOverlay(props: {
   layers: any[];
@@ -1139,7 +1142,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
           billboard: false,
           opacity: 1,
           pickable: false,
-          parameters: { depthTest: false },
+          parameters: FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
+          getPolygonOffset: () => FLIGHT_PATH_COLOR_POLYGON_OFFSET,
         }),
       ];
     }
@@ -1160,7 +1164,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
         billboard: true,
         opacity: 1,
         pickable: false,
-        parameters: { depthTest: false },
+        parameters: FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
       }),
       // Main gradient path layer — pickable when tooltip is on
       new PathLayer({
@@ -1176,7 +1180,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
         billboard: true,
         opacity: 1,
         pickable: showTooltip,
-        parameters: { depthTest: false },
+        parameters: FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
+        getPolygonOffset: () => FLIGHT_PATH_COLOR_POLYGON_OFFSET,
       }),
     ];
   }, [deckPathData, showTooltip, lineThickness, is3D, mapType, simplified]);
