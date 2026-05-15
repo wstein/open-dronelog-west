@@ -651,7 +651,7 @@ The flight path is displayed as a 3D ribbon following the GPS track:
 | **Red Pin** | Landing location (end) |
 | **Home Point** | Registered home position |
 
-When **OpenFreeMap 3D** is selected and 3D terrain is enabled, building relief is rendered from OpenFreeMap vector tiles. The flight path is rendered as a readable Deck.gl overlay above the MapLibre scene, with a small visual altitude lift to reduce clipping from noisy GPS altitude samples.
+When **OpenFreeMap 3D** is selected and 3D terrain is enabled, building relief is rendered from OpenFreeMap vector tiles. The Deck.gl flight path is interleaved into MapLibre's WebGL scene so terrain and buildings can depth-test against the path. The wider path shadow does not write to the depth buffer, and the colored telemetry path is pulled slightly forward in depth space so its colors remain visible instead of z-fighting with the shadow. The path also receives a small visual altitude lift to reduce clipping from noisy GPS altitude samples.
 
 ### Flight Replay
 
