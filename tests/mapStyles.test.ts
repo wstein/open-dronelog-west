@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   MAP_TYPE_OPTIONS,
@@ -24,4 +25,12 @@ test('3D flight path geometry receives a visual altitude lift only in 3D mode', 
   assert.equal(FLIGHT_PATH_ALTITUDE_OFFSET_METERS, 2.5);
   assert.equal(getVisualFlightPathAltitude(42, true), 44.5);
   assert.equal(getVisualFlightPathAltitude(42, false), 0);
+});
+
+test('Docker CSP allows OpenFreeMap style and tile requests', () => {
+  const nginxConf = readFileSync(new URL('../docker/nginx.conf', import.meta.url), 'utf8');
+  const csp = nginxConf.match(/Content-Security-Policy "([^"]+)"/)?.[1] ?? '';
+
+  assert.match(csp, /img-src[^;]*https:\/\/tiles\.openfreemap\.org/);
+  assert.match(csp, /connect-src[^;]*https:\/\/tiles\.openfreemap\.org/);
 });

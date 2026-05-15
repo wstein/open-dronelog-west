@@ -269,9 +269,13 @@ const ARROW_ICON_MAPPING: Record<string, { x: number; y: number; width: number; 
 };
 
 /**
- * Integrates deck.gl layers into MapLibre's WebGL2 context via MapboxOverlay.
- * Interleaved rendering shares the depth buffer with terrain and building
- * extrusions, so 3D map geometry can occlude the flight path correctly.
+ * Integrates deck.gl layers into MapLibre's own WebGL context via MapboxOverlay.
+ * This avoids creating a second WebGL context which fails on mobile devices
+ * due to context limits (especially iOS Safari).
+ *
+ * Uses interleaved: false (default) so deck.gl renders all layers as an overlay
+ * on top of the MapLibre scene. This prevents path segments from clipping against
+ * terrain and keeps media markers above map elements.
  */
 function DeckGLOverlay(props: {
   layers: any[];
@@ -279,8 +283,8 @@ function DeckGLOverlay(props: {
   overlayRef?: React.MutableRefObject<MapboxOverlay | null>;
 }) {
   const { overlayRef, ...overlayProps } = props;
-  const overlay = useControl(() => new MapboxOverlay({ interleaved: true, ...overlayProps }));
-  overlay.setProps({ interleaved: true, ...overlayProps });
+  const overlay = useControl(() => new MapboxOverlay(overlayProps));
+  overlay.setProps(overlayProps);
   // Expose overlay instance for external picking / snapshot use
   if (overlayRef) overlayRef.current = overlay;
   return null;

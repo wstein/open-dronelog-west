@@ -600,7 +600,7 @@ AGPL-3.0 - see [LICENSE](LICENSE) for details.
 
 ## Declaration
 
-While some parts of this codebase were written with AI assistance (Claude Opus 4.6 and GPT-5.3-Codex) for convinience, the entirety of OpenDroneLog is thoughtfully architected, manually tested before every release, and managed by me in my free time. Long-term maintenance remain my priority with this project as it grows. See [`docs/context-management.md`](docs/context-management.md) for more details on how the context management works for this project. This schema is given for people interested in building on top of this project with agentic workflow.  
+While some parts of this codebase were written with AI assistance (Claude Opus 4.6 and GPT-5.3-Codex) for convenience, the entirety of OpenDroneLog is thoughtfully architected, manually tested before every release, and managed by me in my free time. Long-term maintenance remains my priority with this project as it grows. See [`docs/context-management.md`](docs/context-management.md) for more details on how the context management works for this project. This schema is given for people interested in building on top of this project with agentic workflow.  
 
 ## Acknowledgments
 
@@ -608,6 +608,7 @@ While some parts of this codebase were written with AI assistance (Claude Opus 4
 - [DuckDB](https://duckdb.org/) - Analytical database
 - [Tauri](https://tauri.app/) - Desktop app framework
 - [Esri World Imagery](https://www.esri.com/en-us/arcgis/products/arcgis-online/basemaps) - Satellite map tiles
+- [OpenFreeMap](https://openfreemap.org/) - OpenStreetMap vector tiles and 3D building data
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) - Base map data and contributors
 - [OpenTopoMap](https://opentopomap.org/about) - Topographic map tiles and style (CC-BY-SA)
 
