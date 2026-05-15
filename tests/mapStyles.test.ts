@@ -16,6 +16,7 @@ import {
   FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
   TERRAIN_DEM_TILE_URL,
   TERRAIN_EXAGGERATION,
+  getAbsoluteTerrainElevation,
   getVisualFlightPathAltitude,
 } from '../src/lib/mapRendering.ts';
 
@@ -35,6 +36,12 @@ test('3D flight path geometry receives a visual altitude lift only in 3D mode', 
   assert.equal(getVisualFlightPathAltitude(42, true), 44.5);
   assert.equal(getVisualFlightPathAltitude(42, true, 1200), 1244.5);
   assert.equal(getVisualFlightPathAltitude(42, false), 0);
+});
+
+test('terrain elevation offsets are converted to absolute deck.gl altitudes', () => {
+  assert.equal(getAbsoluteTerrainElevation(25, 1175), 1200);
+  assert.equal(getAbsoluteTerrainElevation(null, 1175), 1175);
+  assert.equal(getAbsoluteTerrainElevation(25, undefined), 25);
 });
 
 test('Deck.gl interleaving is enabled with layer-specific z-fighting controls', () => {

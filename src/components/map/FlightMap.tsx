@@ -24,6 +24,7 @@ import {
   TERRAIN_DEM_ATTRIBUTION,
   TERRAIN_DEM_TILE_URL,
   TERRAIN_EXAGGERATION,
+  getAbsoluteTerrainElevation,
   getVisualFlightPathAltitude,
 } from '@/lib/mapRendering';
 
@@ -443,10 +444,14 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
   }, []);
 
   const getTerrainAdjustedAltitude = useCallback((lng: number, lat: number, altitude: number) => {
-    const terrainElevationOffset = is3D
-      ? mapRef.current?.getMap().queryTerrainElevation([lng, lat]) ?? 0
+    const map = mapRef.current?.getMap();
+    const terrainElevation = is3D && map
+      ? getAbsoluteTerrainElevation(
+        map.queryTerrainElevation([lng, lat]),
+        (map as any).transform?.elevation
+      )
       : 0;
-    return getVisualFlightPathAltitude(altitude, is3D, terrainElevationOffset);
+    return getVisualFlightPathAltitude(altitude, is3D, terrainElevation);
   }, [is3D, terrainElevationRevision]);
 
   // Capture map snapshot when requested (for FlyCard export)
@@ -1793,6 +1798,11 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
             enableTerrain();
           }
           syncOpenFreeMapBuildings();
+        }}
+        onSourceData={(event) => {
+          if (event.sourceId === TERRAIN_SOURCE_ID && event.isSourceLoaded) {
+            refreshTerrainElevations();
+          }
         }}
         onIdle={() => {
           if (is3D) {

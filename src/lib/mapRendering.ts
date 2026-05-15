@@ -13,6 +13,13 @@ export const TERRAIN_EXAGGERATION = 1.0;
 export const TERRAIN_DEM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const TERRAIN_DEM_ATTRIBUTION = '<a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>';
 
+export function getAbsoluteTerrainElevation(
+    terrainElevationOffsetMeters: number | null | undefined,
+    terrainCenterElevationMeters: number | null | undefined
+): number {
+    return (terrainElevationOffsetMeters ?? 0) + (terrainCenterElevationMeters ?? 0);
+}
+
 export function getVisualFlightPathAltitude(
     altitudeMeters: number,
     is3D: boolean,
