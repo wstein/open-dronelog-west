@@ -15,6 +15,7 @@ import { Select } from '@/components/ui/Select';
 import type { TelemetryData, FlightMessage } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { type MapType, MAP_TYPE_OPTIONS, getMapStyle } from '@/lib/mapStyles';
+import { getVisualFlightPathAltitude } from '@/lib/mapRendering';
 
 interface FlightMapProps {
   track: [number, number, number][]; // [lng, lat, alt][]
@@ -37,6 +38,8 @@ type ColorByMode =
   | 'satelliteCount';
 
 const TERRAIN_SOURCE_ID = 'terrain-dem';
+const OPENFREEMAP_SOURCE_ID = 'openfreemap';
+const OPENFREEMAP_BUILDINGS_LAYER_ID = 'openfreemap-3d-buildings';
 const TERRAIN_SOURCE = {
   type: 'raster-dem',
   url: 'https://demotiles.maplibre.org/terrain-tiles/tiles.json',
@@ -266,13 +269,9 @@ const ARROW_ICON_MAPPING: Record<string, { x: number; y: number; width: number; 
 };
 
 /**
- * Integrates deck.gl layers into MapLibre's own WebGL context via MapboxOverlay.
- * This avoids creating a second WebGL context which fails on mobile devices
- * due to context limits (especially iOS Safari).
- *
- * Uses interleaved: false (default) so deck.gl renders all layers as an overlay
- * on top of the MapLibre scene. This prevents path segments from clipping against
- * terrain and keeps media markers above map elements.
+ * Integrates deck.gl layers into MapLibre's WebGL2 context via MapboxOverlay.
+ * Interleaved rendering shares the depth buffer with terrain and building
+ * extrusions, so 3D map geometry can occlude the flight path correctly.
  */
 function DeckGLOverlay(props: {
   layers: any[];
@@ -280,8 +279,8 @@ function DeckGLOverlay(props: {
   overlayRef?: React.MutableRefObject<MapboxOverlay | null>;
 }) {
   const { overlayRef, ...overlayProps } = props;
-  const overlay = useControl(() => new MapboxOverlay(overlayProps));
-  overlay.setProps(overlayProps);
+  const overlay = useControl(() => new MapboxOverlay({ interleaved: true, ...overlayProps }));
+  overlay.setProps({ interleaved: true, ...overlayProps });
   // Expose overlay instance for external picking / snapshot use
   if (overlayRef) overlayRef.current = overlay;
   return null;
@@ -417,10 +416,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Capture map snapshot when requested (for FlyCard export)
-  // MapboxOverlay with interleaved: false renders deck.gl layers on a
-  // separate canvas stacked on top of the MapLibre canvas.  We must
-  // composite all canvases inside the map container to include the
-  // flight path, markers, etc.
+  // Interleaved mode normally renders into the MapLibre canvas. The compositing
+  // path remains for browsers or controls that add additional canvases.
   const captureMapSnapshot = useCallback(() => {
     const map = mapRef.current?.getMap();
     if (!map) {
@@ -846,7 +843,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
   const deckPathData = useMemo(() => {
     if (smoothedTrack.length < 2) return [];
 
-    const toAlt = (altitude: number) => (is3D ? altitude : 0);
+    const toAlt = (altitude: number) => getVisualFlightPathAltitude(altitude, is3D);
     const n = smoothedTrack.length;
     const rawN = displayedTrack.length;
 
@@ -1138,7 +1135,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
           billboard: false,
           opacity: 1,
           pickable: false,
-          parameters: { depthTest: false },
+          parameters: { depthTest: is3D },
         }),
       ];
     }
@@ -1504,6 +1501,72 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
     }
   }, []);
 
+  const syncOpenFreeMapBuildings = useCallback(() => {
+    const map = mapRef.current?.getMap();
+    if (!map || !map.isStyleLoaded()) return;
+
+    try {
+      if (map.getLayer(OPENFREEMAP_BUILDINGS_LAYER_ID)) {
+        if (is3D && mapType === 'ofm-3d') return;
+        map.removeLayer(OPENFREEMAP_BUILDINGS_LAYER_ID);
+        return;
+      }
+
+      if (!is3D || mapType !== 'ofm-3d') return;
+
+      if (!map.getSource(OPENFREEMAP_SOURCE_ID)) {
+        map.addSource(OPENFREEMAP_SOURCE_ID, {
+          type: 'vector',
+          url: 'https://tiles.openfreemap.org/planet',
+        });
+      }
+
+      const labelLayerId = map.getStyle().layers?.find((layer) => (
+        layer.type === 'symbol' && Boolean(layer.layout?.['text-field'])
+      ))?.id;
+
+      map.addLayer({
+        id: OPENFREEMAP_BUILDINGS_LAYER_ID,
+        source: OPENFREEMAP_SOURCE_ID,
+        'source-layer': 'building',
+        type: 'fill-extrusion',
+        minzoom: 15,
+        filter: ['all', ['has', 'render_height'], ['!=', ['get', 'hide_3d'], true]],
+        paint: {
+          'fill-extrusion-color': [
+            'interpolate',
+            ['linear'],
+            ['coalesce', ['get', 'render_height'], 0],
+            0,
+            '#d1d5db',
+            200,
+            '#94a3b8',
+            400,
+            '#60a5fa',
+          ],
+          'fill-extrusion-height': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            15,
+            0,
+            16,
+            ['coalesce', ['get', 'render_height'], 0],
+          ],
+          'fill-extrusion-base': [
+            'case',
+            ['>=', ['zoom'], 16],
+            ['coalesce', ['get', 'render_min_height'], 0],
+            0,
+          ],
+          'fill-extrusion-opacity': 0.72,
+        },
+      } as any, labelLayerId);
+    } catch (e) {
+      console.warn('[FlightMap] Failed to sync OpenFreeMap buildings:', e);
+    }
+  }, [is3D, mapType]);
+
   useEffect(() => {
     if (is3D) {
       enableTerrain();
@@ -1512,7 +1575,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
       disableTerrain();
       setViewState((prev) => ({ ...prev, pitch: 0 }));
     }
-  }, [disableTerrain, enableTerrain, is3D]);
+    syncOpenFreeMapBuildings();
+  }, [disableTerrain, enableTerrain, is3D, syncOpenFreeMapBuildings]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1574,7 +1638,8 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
     if (is3D) {
       enableTerrain();
     }
-  }, [enableTerrain, is3D, resolvedTheme]);
+    syncOpenFreeMapBuildings();
+  }, [enableTerrain, is3D, resolvedTheme, mapType, syncOpenFreeMapBuildings]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -1652,8 +1717,15 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
           if (is3D) {
             enableTerrain();
           }
+          syncOpenFreeMapBuildings();
           // Signal that map is loaded for FlyCard capture
           (window as any).__flightMapLoaded = true;
+        }}
+        onStyleData={() => {
+          if (is3D) {
+            enableTerrain();
+          }
+          syncOpenFreeMapBuildings();
         }}
       >
         <NavigationControl position="top-right" />
