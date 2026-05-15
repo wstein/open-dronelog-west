@@ -757,6 +757,7 @@
     "satellite": "위성",
     "topo": "지형도",
     "osm": "오픈스트리트맵",
+    "ofm3d": "OpenFreeMap 3D",
     "alidade": "알리다드 스무스",
     "stamenTerrain": "스타멘 지형",
     "stamenWatercolor": "스타멘 수채화"

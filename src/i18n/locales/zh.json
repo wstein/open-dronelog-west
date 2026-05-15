@@ -757,6 +757,7 @@
     "satellite": "卫星",
     "topo": "地形图",
     "osm": "开放街道地图",
+    "ofm3d": "OpenFreeMap 3D",
     "alidade": "Alidade平滑",
     "stamenTerrain": "Stamen地形",
     "stamenWatercolor": "Stamen水彩"

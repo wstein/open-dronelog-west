@@ -760,6 +760,7 @@
     "satellite": "Műhold",
     "topo": "Topográfikus",
     "osm": "OpenStreetMap",
+    "ofm3d": "OpenFreeMap 3D",
     "alidade": "Alidade Sima",
     "stamenTerrain": "Stamen Terep",
     "stamenWatercolor": "Stamen Akvarell"

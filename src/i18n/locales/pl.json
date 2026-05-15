@@ -753,6 +753,7 @@
     "satellite": "Satelita",
     "topo": "Topograficzna",
     "osm": "OpenStreetMap",
+    "ofm3d": "OpenFreeMap 3D",
     "alidade": "Alidade Smooth",
     "stamenTerrain": "Teren Stamen",
     "stamenWatercolor": "Akwarela Stamen"

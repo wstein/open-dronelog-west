@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-export type MapType = 'default' | 'satellite' | 'topo' | 'osm';
+export type MapType = 'default' | 'satellite' | 'topo' | 'osm' | 'ofm-3d';
 
 export const MAP_STYLES = {
     dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -75,6 +75,8 @@ export const OSM_STYLE: StyleSpecification = {
     ],
 };
 
+export const OPENFREEMAP_3D_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
 export function getMapStyle(mapType: MapType, resolvedTheme: 'dark' | 'light'): StyleSpecification | string {
     switch (mapType) {
         case 'satellite':
@@ -83,6 +85,8 @@ export function getMapStyle(mapType: MapType, resolvedTheme: 'dark' | 'light'): 
             return TOPO_STYLE;
         case 'osm':
             return OSM_STYLE;
+        case 'ofm-3d':
+            return OPENFREEMAP_3D_STYLE;
         case 'default':
         default:
             return MAP_STYLES[resolvedTheme];
@@ -96,4 +100,5 @@ export const MAP_TYPE_OPTIONS = [
     { value: 'satellite', labelKey: 'mapType.satellite' },
     { value: 'topo', labelKey: 'mapType.topo' },
     { value: 'osm', labelKey: 'mapType.osm' },
+    { value: 'ofm-3d', labelKey: 'mapType.ofm3d' },
 ];

@@ -616,7 +616,7 @@ You can customize which telemetry fields are displayed in each chart category:
 | Control | Function |
 |---------|----------|
 | **3D Toggle** | Switch between 3D terrain and flat map view |
-| **Map Type** | Switch between Satellite, Topographic, and OpenStreetMap views |
+| **Map Type** | Switch between Satellite, Topographic, OpenStreetMap, and OpenFreeMap 3D views |
 | **Navigation Controls** | Zoom, rotation, and tilt buttons |
 
 #### Display Options

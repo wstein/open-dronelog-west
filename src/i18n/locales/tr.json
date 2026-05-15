@@ -760,6 +760,7 @@
     "satellite": "Uydu",
     "topo": "Topografik",
     "osm": "OpenStreetMap",
+    "ofm3d": "OpenFreeMap 3D",
     "alidade": "Alidade Pürüzsüz",
     "stamenTerrain": "Stamen Arazisi",
     "stamenWatercolor": "Stamen Suluboya"

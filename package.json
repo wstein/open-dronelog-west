@@ -10,6 +10,7 @@
     "build": "tsc && vite build",
     "build:web": "VITE_BACKEND=web tsc && VITE_BACKEND=web vite build",
     "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "tauri": "tauri",
     "tauri:nowatch": "tauri dev --no-watch",
     "mobile:doctor": "./scripts/mobile/doctor.sh",

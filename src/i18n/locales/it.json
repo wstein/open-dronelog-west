@@ -757,6 +757,7 @@
     "satellite": "Satellite",
     "topo": "Topografico",
     "osm": "OpenStreetMap",
+    "ofm3d": "OpenFreeMap 3D",
     "alidade": "Alidade Liscio",
     "stamenTerrain": "Terreno Stamen",
     "stamenWatercolor": "Acquerello Stamen"
