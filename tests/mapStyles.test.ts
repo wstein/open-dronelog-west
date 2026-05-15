@@ -53,4 +53,6 @@ test('Docker CSP allows OpenFreeMap style and tile requests', () => {
 
   assert.match(csp, /img-src[^;]*https:\/\/tiles\.openfreemap\.org/);
   assert.match(csp, /connect-src[^;]*https:\/\/tiles\.openfreemap\.org/);
+  assert.match(csp, /img-src[^;]*https:\/\/demotiles\.maplibre\.org/);
+  assert.match(csp, /connect-src[^;]*https:\/\/demotiles\.maplibre\.org/);
 });
