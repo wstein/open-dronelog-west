@@ -14,6 +14,8 @@ import {
   FLIGHT_PATH_COLOR_POLYGON_OFFSET,
   FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
   FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
+  TERRAIN_DEM_TILE_URL,
+  TERRAIN_EXAGGERATION,
   getVisualFlightPathAltitude,
 } from '../src/lib/mapRendering.ts';
 
@@ -53,6 +55,11 @@ test('Docker CSP allows OpenFreeMap style and tile requests', () => {
 
   assert.match(csp, /img-src[^;]*https:\/\/tiles\.openfreemap\.org/);
   assert.match(csp, /connect-src[^;]*https:\/\/tiles\.openfreemap\.org/);
-  assert.match(csp, /img-src[^;]*https:\/\/demotiles\.maplibre\.org/);
-  assert.match(csp, /connect-src[^;]*https:\/\/demotiles\.maplibre\.org/);
+  assert.match(csp, /img-src[^;]*https:\/\/s3\.amazonaws\.com/);
+  assert.match(csp, /connect-src[^;]*https:\/\/s3\.amazonaws\.com/);
+});
+
+test('3D terrain relief uses explicit Terrarium DEM tiles', () => {
+  assert.equal(TERRAIN_DEM_TILE_URL, 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png');
+  assert.equal(TERRAIN_EXAGGERATION, 1.8);
 });

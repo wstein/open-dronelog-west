@@ -9,6 +9,9 @@ export const FLIGHT_PATH_COLOR_RENDER_PARAMETERS = {
     depthCompare: 'less-equal',
     depthWriteEnabled: true,
 } as const;
+export const TERRAIN_EXAGGERATION = 1.8;
+export const TERRAIN_DEM_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export const TERRAIN_DEM_ATTRIBUTION = '<a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>';
 
 export function getVisualFlightPathAltitude(altitudeMeters: number, is3D: boolean): number {
     return is3D ? altitudeMeters + FLIGHT_PATH_ALTITUDE_OFFSET_METERS : 0;

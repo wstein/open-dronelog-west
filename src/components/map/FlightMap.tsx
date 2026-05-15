@@ -6,6 +6,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Map, { NavigationControl, AttributionControl, Marker, Source, Layer, useControl } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl/maplibre';
+import type { RasterDEMSourceSpecification } from 'maplibre-gl';
 import { PathLayer, ScatterplotLayer, TextLayer, IconLayer } from '@deck.gl/layers';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -20,6 +21,9 @@ import {
   FLIGHT_PATH_COLOR_POLYGON_OFFSET,
   FLIGHT_PATH_COLOR_RENDER_PARAMETERS,
   FLIGHT_PATH_SHADOW_RENDER_PARAMETERS,
+  TERRAIN_DEM_ATTRIBUTION,
+  TERRAIN_DEM_TILE_URL,
+  TERRAIN_EXAGGERATION,
   getVisualFlightPathAltitude,
 } from '@/lib/mapRendering';
 
@@ -44,16 +48,19 @@ type ColorByMode =
   | 'satelliteCount';
 
 const TERRAIN_SOURCE_ID = 'terrain-dem';
+const TERRAIN_HILLSHADE_SOURCE_ID = 'terrain-hillshade-dem';
 const TERRAIN_HILLSHADE_LAYER_ID = 'terrain-hillshade';
 const OPENFREEMAP_VECTOR_SOURCE_ID = 'openmaptiles';
 const OPENFREEMAP_STYLE_BUILDINGS_LAYER_ID = 'building-3d';
 const OPENFREEMAP_BUILDINGS_LAYER_ID = 'openfreemap-3d-buildings';
-const TERRAIN_SOURCE = {
+const createTerrainSource = (): RasterDEMSourceSpecification => ({
   type: 'raster-dem',
-  url: 'https://demotiles.maplibre.org/terrain-tiles/tiles.json',
+  tiles: [TERRAIN_DEM_TILE_URL],
   tileSize: 256,
-  maxzoom: 12,
-} as const;
+  maxzoom: 15,
+  encoding: 'terrarium',
+  attribution: TERRAIN_DEM_ATTRIBUTION,
+});
 
 const getSessionBool = (key: string, fallback: boolean) => {
   if (typeof window === 'undefined') return fallback;
@@ -1494,7 +1501,10 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
 
     try {
       if (!map.getSource(TERRAIN_SOURCE_ID)) {
-        map.addSource(TERRAIN_SOURCE_ID, TERRAIN_SOURCE);
+        map.addSource(TERRAIN_SOURCE_ID, createTerrainSource());
+      }
+      if (!map.getSource(TERRAIN_HILLSHADE_SOURCE_ID)) {
+        map.addSource(TERRAIN_HILLSHADE_SOURCE_ID, createTerrainSource());
       }
 
       if (!map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)) {
@@ -1502,7 +1512,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
         map.addLayer({
           id: TERRAIN_HILLSHADE_LAYER_ID,
           type: 'hillshade',
-          source: TERRAIN_SOURCE_ID,
+          source: TERRAIN_HILLSHADE_SOURCE_ID,
           paint: {
             'hillshade-shadow-color': '#334155',
             'hillshade-highlight-color': '#ffffff',
@@ -1512,7 +1522,14 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
         }, firstSymbolLayerId);
       }
 
-      map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: 1.8 });
+      const activeTerrain = map.getTerrain();
+      if (
+        activeTerrain?.source !== TERRAIN_SOURCE_ID ||
+        activeTerrain?.exaggeration !== TERRAIN_EXAGGERATION
+      ) {
+        map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION });
+        map.triggerRepaint();
+      }
     } catch (e) {
       console.warn('[FlightMap] Failed to enable terrain:', e);
     }
@@ -1525,6 +1542,12 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
       map.setTerrain(null);
       if (map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)) {
         map.removeLayer(TERRAIN_HILLSHADE_LAYER_ID);
+      }
+      if (map.getSource(TERRAIN_HILLSHADE_SOURCE_ID)) {
+        map.removeSource(TERRAIN_HILLSHADE_SOURCE_ID);
+      }
+      if (map.getSource(TERRAIN_SOURCE_ID)) {
+        map.removeSource(TERRAIN_SOURCE_ID);
       }
     } catch (e) {
       console.warn('[FlightMap] Failed to disable terrain:', e);
@@ -1748,6 +1771,12 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
           (window as any).__flightMapLoaded = true;
         }}
         onStyleData={() => {
+          if (is3D) {
+            enableTerrain();
+          }
+          syncOpenFreeMapBuildings();
+        }}
+        onIdle={() => {
           if (is3D) {
             enableTerrain();
           }
