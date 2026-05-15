@@ -15,7 +15,7 @@ import { Select } from '@/components/ui/Select';
 import type { TelemetryData, FlightMessage } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { type MapType, MAP_TYPE_OPTIONS, getMapStyle } from '@/lib/mapStyles';
-import { getVisualFlightPathAltitude } from '@/lib/mapRendering';
+import { DECK_GL_INTERLEAVED, getVisualFlightPathAltitude } from '@/lib/mapRendering';
 
 interface FlightMapProps {
   track: [number, number, number][]; // [lng, lat, alt][]
@@ -283,8 +283,8 @@ function DeckGLOverlay(props: {
   overlayRef?: React.MutableRefObject<MapboxOverlay | null>;
 }) {
   const { overlayRef, ...overlayProps } = props;
-  const overlay = useControl(() => new MapboxOverlay(overlayProps));
-  overlay.setProps(overlayProps);
+  const overlay = useControl(() => new MapboxOverlay({ interleaved: DECK_GL_INTERLEAVED, ...overlayProps }));
+  overlay.setProps({ interleaved: DECK_GL_INTERLEAVED, ...overlayProps });
   // Expose overlay instance for external picking / snapshot use
   if (overlayRef) overlayRef.current = overlay;
   return null;
@@ -1139,7 +1139,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
           billboard: false,
           opacity: 1,
           pickable: false,
-          parameters: { depthTest: is3D },
+          parameters: { depthTest: false },
         }),
       ];
     }
@@ -1176,7 +1176,7 @@ export function FlightMap({ track, homeLat, homeLon, durationSecs, telemetry, th
         billboard: true,
         opacity: 1,
         pickable: showTooltip,
-        parameters: { depthTest: is3D }, // Disable depth-test in 2D so layers aren't clipped by invisible terrain
+        parameters: { depthTest: false },
       }),
     ];
   }, [deckPathData, showTooltip, lineThickness, is3D, mapType, simplified]);
